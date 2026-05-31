@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body {
+    font-family: Arial;
+    background: #1e1e1e;
+    color: white;
+    text-align: center;
+    margin: 0;
+    user-select: none;
+}
+.label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 10px;
+}
+
+.label span {
+    flex: 1;
+    font-size: 14px; /* optional */
+    
+}
+
+/* Left */
+.label span:first-child {
+    text-align: left;
+}
+
+/* Middle */
+.label span:nth-child(2) {
+    text-align: center;
+}
+
+/* Right */
+.label span:last-child {
+    text-align: right;
+}
+.label {
+    border-bottom: 1px solid #444;
+    margin-bottom: 5px;
+}
+
+.active {
+    color: #2bc026;   /* bright green */
+    font-weight: bold;
+}
+
+.status {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 36px;
+    padding: 10px;
+    background: #333;
+}
+
+.status span {
+    flex: 1;
+}
+
+.status span:nth-child(2) {
+    text-align: center;
+}
+
+.status span:first-child {
+    text-align: left;
+}
+
+.status span:last-child {
+    text-align: right;
+}
+
+.container {
+    padding: 15px;
+}
+
+.row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+button {
+    flex: 1;
+    padding: 20px;
+    font-size: 18px;
+    border: none;
+    border-radius: 10px;
+    background: #444;
+    color: white;
+    touch-action: manipulation;
+}
+
+button:active {
+    background: #00aaff;
+}
+
+.primary { background: #007acc; }
+.danger  { background: #aa3333; }
+.warning { background: #cc6600; }
+.undo    { background: #6666aa; }
+.success { background: #33aa33; }
+.normal    { background: #77777e; }
+
+.wide {
+    width: 100%;
+    padding: 25px;
+    font-size: 20px;
+    margin-top: 10px;
+}
+
+.scoreboard {
+    margin-top: 20px;
+    padding: 15px;
+    background: #111;
+}
+
+.score {
+    font-size: 22px;
+}
+
+.count {
+    font-size: 20px;
+}
+</style>
+</head>
+
+<body>
+<div class="label">
+    <span id="LabelLeft">VISITOR</span>
+    <span id="LabelMiddle">INNING</span>
+    <span id="LabelRight">HOME</span>
+</div>
+
+<div class="status">
+    <span id="visitorTop">0</span>
+    <span id="status">TOP 1</span>
+    <span id="homeTop">0</span>
+</div>
+
+
+<div class="container">
+
+<div class="row">
+    <button class="warning" onpointerdown="handleActionResetGame()">NEW GAME</button>
+    <button class="primary" onpointerdown="handleActionNext()">INNING</button>
+    <button class="primary" onpointerdown="handleActionRun()">RUN</button>
+</div>
+
+
+<div class="row">
+    <button class="warning" onpointerdown="handleActionResetCount()">RESET COUNT</button>
+    <button class="normal" onpointerdown="handleActionUndo()">UNDO</button>
+</div>
+<div class="row">
+    <button class="success" onpointerdown="handleActionBall()">BALL</button>
+    <button class="danger" onpointerdown="handleActionStrike()">STRIKE</button>
+    <button class="primary" onpointerdown="handleActionOut()">OUT</button>
+</div>
+
+</div>
+
+<div class="scoreboard">
+    
+    <div class="count">
+   
+        Ball: <span id="balls">0</span> |        Strike: <span id="strikes">0</span> |Out: <span id="outs">0</span>
+    </div>
+  
+</div>
+
+<div class="sync">
+    <button class="warning" onpointerdown="handleActionSync()">SYNC BOARD</button>
+
+</div>
+
+<script>
+let half = "TOP";
+let inning = 1;
+
+let balls = 0;
+let strikes = 0;
+let outs = 0;
+let home = 0;
+let visitor = 0;
+
+// ✅ SIMPLE history (safe)
+let history = [];
+
+function saveState() {
+    history.push({
+        half, inning, balls, strikes, outs, home, visitor
+    });
+}
+
+// --- UPDATE UI ---
+function updateStatus() {
+    document.getElementById("status").innerText = half + " " + inning;
+
+    document.getElementById("visitorTop").innerText =  visitor;
+    document.getElementById("homeTop").innerText =  home;
+    // highlight logic
+    let visitorLabel = document.getElementById("LabelLeft");
+    let homeLabel = document.getElementById("LabelRight");
+
+    // remove first (important!)
+    visitorLabel.classList.remove("active");
+    homeLabel.classList.remove("active");
+
+    // then apply
+    if (half === "TOP") {
+        visitorLabel.classList.add("active");
+    } else {
+        homeLabel.classList.add("active");
+    }
+}
+
+function updateBoard() {
+    document.getElementById("balls").innerText = balls;
+    document.getElementById("strikes").innerText = strikes;
+    document.getElementById("outs").innerText = outs;
+   
+}
+
+// --- ACTION WRAPPERS (THIS IS THE SAFE PART) ---
+
+function handleActionBall()   { saveState(); pressBall(); }
+function handleActionStrike() { saveState(); pressStrike(); }
+function handleActionOut()    { saveState(); pressOut(); }
+function handleActionResetCount()  { saveState(); resetCount(); }
+function handleActionRun()    { saveState(); run(); }
+function handleActionNext()   { saveState(); nextInning(); }
+function handleActionResetGame()  { saveState(); resetGame(); }
+
+// --- GAME LOGIC ---
+
+function nextInning() {
+    if (half === "TOP") {
+        half = "BOT";
+    } else {
+        half = "TOP";
+        inning++;
+    }
+
+    balls = 0;
+    strikes = 0;
+    outs = 0;
+
+    updateStatus();
+    updateBoard();
+}
+
+function pressBall()   { balls = (balls < 3) ? balls + 1 : 0; updateBoard(); }
+function pressStrike() { strikes = (strikes < 2) ? strikes+1:0; updateBoard(); }
+function pressOut()    { outs = (outs < 3) ? outs + 1 : 0; updateBoard(); }
+
+function resetCount() {
+    balls = 0;
+    strikes = 0;
+    updateBoard();
+}
+
+function run() {
+    if (half === "TOP") visitor++;
+    else home++;
+    updateStatus()
+    updateBoard();
+}
+
+// --- RESET GAME ---
+
+function resetGame() {
+    history = []; // clear history
+
+    half = "TOP";
+    inning = 1;
+    balls = 0;
+    strikes = 0;
+    outs = 0;
+    home = 0;
+    visitor = 0;
+
+    updateStatus();
+    updateBoard();
+}
+
+// --- UNDO (SAFE VERSION) ---
+
+function undo() {
+    if (history.length === 0) return;
+
+    let prev = history.pop();
+
+    half = prev.half;
+    inning = prev.inning;
+    balls = prev.balls;
+    strikes = prev.strikes;
+    outs = prev.outs;
+    home = prev.home;
+    visitor = prev.visitor;
+
+    updateStatus();
+    updateBoard();
+}
+
+// init
+updateStatus();
+updateBoard();
+</script>
+
+</body>
+</html>
