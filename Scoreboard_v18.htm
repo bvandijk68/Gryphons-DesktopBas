@@ -58,6 +58,16 @@ body {
     background: #333;
 }
 
+.footer {
+    position: fixed;
+    bottom: 5px;
+    width: 100%;
+
+    text-align: center;
+    font-size: 10px;
+    color: #888;
+}
+
 .status span {
     flex: 1;
 }
@@ -146,7 +156,7 @@ button:active {
 <div class="container">
 
 <div class="row">
-    <button class="warning" onpointerdown="handleActionResetGame()">NEW GAME</button>
+    <button class="warning" onpointerdown="handleActionResetGame()">RESET GAME</button>
     <button class="primary" onpointerdown="handleActionNext()">INNING</button>
     <button class="primary" onpointerdown="handleActionRun()">RUN</button>
 </div>
@@ -235,6 +245,7 @@ function handleActionResetCount()  { saveState(); resetCount(); }
 function handleActionRun()    { saveState(); run(); }
 function handleActionNext()   { saveState(); nextInning(); }
 function handleActionResetGame()  { saveState(); resetGame(); }
+function handleActionUndo()  {undo(); }
 
 // --- GAME LOGIC ---
 
@@ -311,6 +322,8 @@ function undo() {
 updateStatus();
 updateBoard();
 </script>
-
+<div class="footer">
+    © 2026 Bas van Dijk
+</div>
 </body>
 </html>
